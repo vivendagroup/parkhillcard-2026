@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Happy New Year from Vivenda Group</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
+<style>
+  /* ---- EDIT THESE ---- */
+  :root {
+    --bg: #10302b;        /* page background */
+    --env: #e9e2d3;      /* envelope */
+    --env-dark: #d3c9b3; /* envelope back and flap */
+    --gold: #c9a24b;     /* seal and accents */
+    --paper: #fbfaf6;    /* card inside */
+    --ink: #26302e;      /* text */
+    --w: min(74vw, 42vh, 460px); /* card width; everything scales from this */
+    --font: "Cormorant Garamond", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); font-family: var(--font); overflow: hidden;
+         display: grid; place-items: center; }
+  canvas { position: fixed; inset: 0; pointer-events: none; }
+
+  .scene { position: relative; width: calc(var(--w) * 1.2); height: calc(var(--w) * .9);
+           cursor: pointer; outline-offset: 12px; }
+  .scene > * { position: absolute; }
+
+  /* Envelope pieces (all slide away together at the end) */
+  .env { transition: translate 1.1s ease, opacity 1s ease; }
+  .back  { inset: 0; background: var(--env-dark); z-index: 1; border-radius: 4px;
+           box-shadow: 0 18px 40px rgba(0,0,0,.4); }
+  .front { inset: 0; background: var(--env); z-index: 3; border-radius: 4px;
+           clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%); }
+  .flap  { left: 0; top: 0; width: 100%; height: 58%; z-index: 4;
+           background: var(--env-dark); transform-origin: top; backface-visibility: visible;
+           clip-path: polygon(0 0, 100% 0, 50% 100%);
+           transition: transform .8s ease, translate 1.1s ease, opacity 1s ease, z-index 0s .4s; }
+  .seal  { left: 50%; top: 58%; width: 13%; aspect-ratio: 1; z-index: 5; border-radius: 50%;
+           translate: -50% -60%; background: radial-gradient(circle at 35% 30%, #e3c77a, var(--gold) 60%, #98762a);
+           box-shadow: 0 2px 6px rgba(0,0,0,.35); transition: opacity .3s, translate 1.1s ease; }
+
+  /* The card */
+  .cardwrap { left: 50%; top: 50%; width: var(--w); z-index: 2;
+              --ty: 0px; --s: .85;
+              transform: translate(-50%, -50%) translateY(var(--ty)) scale(var(--s));
+              transition: transform 1.1s ease; }
+  .card { position: relative; width: 100%; aspect-ratio: 4 / 3; perspective: 1600px; }
+  .inside, .cover { position: absolute; inset: 0; border-radius: 4px; }
+  .inside { background: var(--paper); color: var(--ink); text-align: center;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            padding: 4% 7%; box-shadow: 0 14px 36px rgba(0,0,0,.35); }
+  .inside img { width: 20%; margin-bottom: 4%; }
+  .inside p  { margin: 0 0 .5em; font-size: calc(var(--w) * .042); line-height: 1.35; }
+  .inside .greet { font-weight: 700; color: #7a1f2b; font-size: calc(var(--w) * .052); margin: 0 0 .6em; }
+
+  /* Horizontal seam: the cover hinges along its TOP edge and lifts up and over */
+  .cover { transform-origin: top; transform-style: preserve-3d; transition: transform 1.4s cubic-bezier(.6,.05,.3,1); }
+  .face { position: absolute; inset: 0; border-radius: 4px; backface-visibility: hidden; overflow: hidden; }
+  .face.outer { background: #7a1f2b; }
+  .face.outer img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .face.inner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .face.inner { background: linear-gradient(#f1ede2, #e7e1d0); transform: rotateX(180deg);
+                box-shadow: inset 0 0 0 calc(var(--w) * .02) var(--paper); }
+
+  /* States, applied in order by the script */
+  .scene.flap-open .flap { transform: rotateX(180deg); z-index: 0; }
+  .scene.flap-open .seal { opacity: 0; }
+  .scene.out  .cardwrap { --ty: calc(var(--w) * -.8); }
+  .scene.free .cardwrap { z-index: 6; --ty: 0px; --s: 1.1; }
+  .scene.free .env, .scene.free .seal { translate: 0 60%; opacity: 0; }
+  .scene.ready .cardwrap { cursor: pointer; }
+  .scene.open  .cardwrap { --ty: calc(var(--w) * .41); }
+  .scene.open  .cover { transform: rotateX(180deg); }
+
+  .hint { position: fixed; bottom: 5vh; left: 0; right: 0; text-align: center;
+          color: #f3ecd8; font-size: 1.15rem; font-style: italic; opacity: .85; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition-duration: .01s !important; transition-delay: 0s !important; }
+  }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<div class="scene" id="scene" role="button" tabindex="0" aria-label="Open the Christmas card">
+  <div class="env back"></div>
+
+  <div class="cardwrap">
+    <div class="card">
+      <div class="inside">
+        <img src="images/logo.png" alt="Vivenda Group logo" onerror="this.remove()">
+        <p class="greet">Wishing you a Happy New Year from the Vivenda Group team!</p>
+        <p>Thank you for choosing to make a Vivenda Group property your home this year! We wish you a happy and prosperous 2027.</p>
+      </div>
+      <div class="cover">
+        <div class="face outer"><img src="images/cover.jpg" alt="Christmas card cover" onerror="this.remove()"></div>
+        <div class="face inner"><img src="images/inside-top.jpg" alt="Happy New Year from Vivenda Group" onerror="this.remove()"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="env front"></div>
+  <div class="env flap"></div>
+  <div class="seal"></div>
+</div>
+<div class="hint" id="hint">Tap the envelope to open it</div>
+
+<script>
+  const scene = document.getElementById('scene');
+  const hint = document.getElementById('hint');
+  let stage = 0, busy = false;
+
+  function step() {
+    if (busy) return;
+    if (stage === 0) {                       // 1. flap opens, 2. card rises, 3. card comes free
+      busy = true; hint.textContent = '';
+      scene.classList.add('flap-open');
+      setTimeout(() => scene.classList.add('out'), 800);
+      setTimeout(() => scene.classList.add('free'), 2000);
+      setTimeout(() => { scene.classList.add('ready'); hint.textContent = 'Tap the card to open it';
+                         stage = 1; busy = false; }, 3200);
+    } else {                                 // 4. card opens and closes along the top seam
+      const open = scene.classList.toggle('open');
+      hint.textContent = open ? '' : 'Tap the card to open it';
+    }
+  }
+  scene.addEventListener('click', step);
+  scene.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); step(); }
+  });
+
+  // Falling snow
+  const c = document.getElementById('snow'), ctx = c.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let flakes = [];
+  function resize() { c.width = innerWidth; c.height = innerHeight; }
+  addEventListener('resize', resize); resize();
+  for (let i = 0; i < 110; i++) flakes.push({
+    x: Math.random() * c.width, y: Math.random() * c.height,
+    r: Math.random() * 2.6 + .8, s: Math.random() * .9 + .35, d: Math.random() * 2 - 1 });
+  (function draw() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    for (const f of flakes) {
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
+      if (!still) { f.y += f.s; f.x += f.d * .4; }
+      if (f.y > c.height) { f.y = -5; f.x = Math.random() * c.width; }
+    }
+    if (!still) requestAnimationFrame(draw);
+  })();
+</script>
+</body>
+</html>
